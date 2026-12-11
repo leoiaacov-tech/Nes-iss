@@ -1,0 +1,32 @@
+name: Build ISS PS1
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Toolchain y PSn00bSDK
+        run: |
+          wget -q https://github.com/Lameguy64/PSn00bSDK/releases/download/v0.24/gcc-mipsel-none-elf-12.3.0-linux.zip
+          wget -q https://github.com/Lameguy64/PSn00bSDK/releases/download/v0.24/PSn00bSDK-0.24-Linux.zip
+          unzip -q gcc-mipsel-none-elf-12.3.0-linux.zip -d "$RUNNER_TEMP/gcc"
+          unzip -q PSn00bSDK-0.24-Linux.zip -d "$RUNNER_TEMP/sdk"
+          GCC_BIN=$(dirname "$(find "$RUNNER_TEMP/gcc" -name mipsel-none-elf-gcc | head -n 1)")
+          SDK_CMAKE=$(find "$RUNNER_TEMP/sdk" -name sdk.cmake | head -n 1)
+          SDK_BIN=$(dirname "$(find "$RUNNER_TEMP/sdk" -name elf2x | head -n 1)")
+          echo "$GCC_BIN" >> $GITHUB_PATH
+          echo "$SDK_BIN" >> $GITHUB_PATH
+          echo "SDK_CMAKE=$SDK_CMAKE" >> $GITHUB_ENV
+      - name: Compilar PS1
+        run: |
+          cmake -B build -DCMAKE_TOOLCHAIN_FILE="$SDK_CMAKE"
+          cmake --build build
+      - name: Subir juego compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: ISS-PSX-Evolution
+          path: build/*.exe
