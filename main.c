@@ -415,8 +415,8 @@ static void render_stadium(void) {
     for (i = 0; i < 12; i++) {
         int a0 = (i * 4096) / 12;
         int a1 = ((i + 1) * 4096) / 12;
-        int x0 = (rcos(a0) * 95) >> 12, z0 = (rsin(a0) * 95) >> 12;
-        int x1 = (rcos(a1) * 95) >> 12, z1 = (rsin(a1) * 95) >> 12;
+        int x0 = (icos(a0) * 95) >> 12, z0 = (isin(a0) * 95) >> 12;
+        int x1 = (icos(a1) * 95) >> 12, z1 = (isin(a1) * 95) >> 12;
         draw_box_3d(30, (x0 + x1) >> 1, 1, (z0 + z1) >> 1, 12, 1, 2, 235, 240, 235);
     }
 
@@ -437,7 +437,7 @@ static void render_stadium(void) {
         unsigned char ab = (i & 1) ? 45  : 195;
         draw_box_3d(20, bx, 8, PITCH_Z + 45, 54, 8, 4, ar, ag, ab);
         /* Gradas escalonadas con publico animado */
-        int jump = (state == STATE_GOAL_CELEBRATION) ? iabs(rsin(frame_tick * 250 + i * 300) >> 10) : 0;
+        int jump = (state == STATE_GOAL_CELEBRATION) ? iabs(isin(frame_tick * 250 + i * 300) >> 10) : 0;
         draw_box_3d(25, bx, 24, PITCH_Z + 85, 56, 16, 22, 65, 72, 85);
         draw_box_3d(25, bx, 46, PITCH_Z + 125, 56, 22, 22, 55, 62, 75);
         draw_box_3d(20, bx - 22, 42 + jump, PITCH_Z + 82, 8, 5, 6, 235, 195, 70);
@@ -449,7 +449,7 @@ static void render_stadium(void) {
     for (side = -1; side <= 1; side += 2) {
         int gx = side * PITCH_X;
         int back_x = gx + side * GOAL_D;
-        int rip = (net_ripple > 0 && net_side == side) ? ((rsin(net_ripple * 500) * 5) >> 12) : 0;
+        int rip = (net_ripple > 0 && net_side == side) ? ((isin(net_ripple * 500) * 5) >> 12) : 0;
 
         /* Postes y travesano blancos */
         draw_box_3d(-4, gx, GOAL_H >> 1, -GOAL_Z, 2, GOAL_H >> 1, 2, 245, 245, 250);
@@ -473,7 +473,7 @@ static void render_players_and_ball(void) {
             int px = fp->x >> 12;
             int pz = fp->z >> 12;
             int py = 0;
-            int leg = (rsin(fp->anim) * 4) >> 12;
+            int leg = (isin(fp->anim) * 4) >> 12;
 
             /* Portero tiene uniforme distinto */
             unsigned char sr = (i == 0) ? (t == 0 ? 45 : 225) : td->r1;
@@ -514,10 +514,10 @@ static void render_players_and_ball(void) {
             int is_p2 = ((game_mode == MODE_FRIENDLY_2P && t == 1 && ctrl_idx[1] == i) ||
                          (game_mode == MODE_COOP_2P && t == 0 && ctrl_idx[1] == i));
             if (is_p1) {
-                int bob = (rsin(frame_tick * 160) * 2) >> 12;
+                int bob = (isin(frame_tick * 160) * 2) >> 12;
                 draw_box_3d(-8, px, 35 + bob, pz, 4, 2, 2, 255, 65, 65);
             } else if (is_p2) {
-                int bob = (rsin(frame_tick * 160) * 2) >> 12;
+                int bob = (isin(frame_tick * 160) * 2) >> 12;
                 draw_box_3d(-8, px, 35 + bob, pz, 4, 2, 2, 70, 175, 255);
             }
         }
@@ -617,8 +617,8 @@ static int find_nearest_player(int team, int tx, int tz, int exclude_idx) {
 
 static int find_pass_target(int team, int passer_idx, int yaw, int through_ball) {
     Footballer *src = &players[team][passer_idx];
-    int fx = rcos(yaw);
-    int fz = rsin(yaw);
+    int fx = icos(yaw);
+    int fz = isin(yaw);
     int i, best = -1, best_score = -999999;
 
     for (i = 0; i < TEAM_SIZE; i++) {
@@ -710,8 +710,8 @@ static void handle_human_player(int pad_idx, int team) {
     if (has_ball) {
         /* El balon rueda ligeramente delante de los pies */
         int drible_off = sprint ? 14 : 9;
-        int tx = fp->x + ((rcos(fp->yaw) * drible_off));
-        int tz = fp->z + ((rsin(fp->yaw) * drible_off));
+        int tx = fp->x + ((icos(fp->yaw) * drible_off));
+        int tz = fp->z + ((isin(fp->yaw) * drible_off));
         ball.x += (tx - ball.x) >> 1;
         ball.z += (tz - ball.z) >> 1;
 
@@ -737,7 +737,7 @@ static void handle_human_player(int pad_idx, int team) {
             if (charge_power[pad_idx] > 100) charge_power[pad_idx] = 100;
         } else if (charge_type[pad_idx] == 1 && charge_power[pad_idx] > 0) {
             int goal_x = (team == 0) ? (PITCH_X << 12) : -(PITCH_X << 12);
-            int aim_z = fp->z + (rsin(fp->yaw) * 45);
+            int aim_z = fp->z + (isin(fp->yaw) * 45);
             if (aim_z < -(GOAL_Z - 6) << 12) aim_z = -(GOAL_Z - 6) << 12;
             if (aim_z >  (GOAL_Z - 6) << 12) aim_z =  (GOAL_Z - 6) << 12;
             int pwr = charge_power[pad_idx];
@@ -766,8 +766,8 @@ static void handle_human_player(int pad_idx, int team) {
         /* Defensa: Circulo = Barrida */
         if (prs & PAD_CIRCLE) {
             fp->slide_timer = 14;
-            fp->vx = (rcos(fp->yaw) * 3400) >> 12;
-            fp->vz = (rsin(fp->yaw) * 3400) >> 12;
+            fp->vx = (icos(fp->yaw) * 3400) >> 12;
+            fp->vz = (isin(fp->yaw) * 3400) >> 12;
         }
         /* Triangulo = Sacar al portero */
         if (btn & PAD_TRIANGLE) {
@@ -837,8 +837,8 @@ static void update_team_ai(int team) {
                 fp->yaw = atan2_psx(dx, dz);
                 fp->anim += 230;
             }
-            ball.x = fp->x + (rcos(fp->yaw) * 10);
-            ball.z = fp->z + (rsin(fp->yaw) * 10);
+            ball.x = fp->x + (icos(fp->yaw) * 10);
+            ball.z = fp->z + (isin(fp->yaw) * 10);
 
             /* Decidir pase o disparo */
             if (d_goal < 230 && (next_rand() & 15) == 0) {
@@ -1243,7 +1243,7 @@ static void draw_match_hud(void) {
 
 /* --- Pantallas de Menu, Seleccion, Torneos y Pausa --- */
 static void draw_main_menu(void) {
-    int bob = (rsin(frame_tick * 56) * 3) >> 12;
+    int bob = (isin(frame_tick * 56) * 3) >> 12;
 
     draw_panel(0, 34, 14 + bob, 252, 46, 14, 20, 34, 1);
     draw_text(0, 64, 21 + bob, "ISS PSX", 255, 225, 60, 3);
@@ -1419,8 +1419,8 @@ int main(void) {
             }
 
             /* Estadio 3D girando suavemente de fondo */
-            int demo_x = (rcos(frame_tick * 6) * 260) >> 12;
-            int demo_z = (rsin(frame_tick * 6) * 110) >> 12;
+            int demo_x = (icos(frame_tick * 6) * 260) >> 12;
+            int demo_z = (isin(frame_tick * 6) * 110) >> 12;
             setup_stadium_camera(demo_x, demo_z, 85);
             render_stadium();
             render_players_and_ball();
